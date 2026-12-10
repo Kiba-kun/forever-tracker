@@ -57,9 +57,15 @@ export function namespace(kind: NamespaceKind, r: Region = region()) {
   return `${kind}-forever-${r}`;
 }
 
-async function get<T>(path: string, kind: NamespaceKind): Promise<T> {
+/** Whether Battle.net credentials are set, so the API can be called at all. */
+export function hasCredentials() {
+  return Boolean(process.env.BNET_CLIENT_ID && process.env.BNET_CLIENT_SECRET);
+}
+
+async function get<T>(path: string, kind: NamespaceKind | { namespace: string }): Promise<T> {
   const r = region();
-  const url = `https://${r}.api.blizzard.com${path}?namespace=${namespace(kind, r)}&locale=en_US`;
+  const ns = typeof kind === 'string' ? namespace(kind, r) : kind.namespace;
+  const url = `https://${r}.api.blizzard.com${path}?namespace=${ns}&locale=en_US`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${await token()}` }, cache: 'no-store' });
   if (!res.ok) {
     let detail = res.statusText;
@@ -90,4 +96,6 @@ export const blizzard = {
   characterMedia: (realmSegment: string, name: string) =>
     get<CharacterMediaSummary>(`${characterPath(realmSegment, name)}/character-media`, 'profile'),
   ruleset: (id: number) => get<Ruleset>(`/data/wow/ruleset/${id}`, 'dynamic'),
+  /** An item as the original game (Classic Era) has it. Forever has no item data of its own yet. */
+  classicItem: (id: number) => get<{ level?: number }>(`/data/wow/item/${id}`, { namespace: `static-classic1x-${region()}` }),
 };

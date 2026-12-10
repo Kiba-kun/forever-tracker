@@ -3,6 +3,7 @@
 import { roster } from '../src/lib/roster.ts';
 import { takeSnapshot } from '../src/lib/sources/index.ts';
 import { appendSnapshot, namePlayers, readSnapshots, writeSnapshots } from '../src/lib/store.ts';
+import { updateItemLevels } from './item-levels.ts';
 
 // `npm run poll -- --watch [minutes]` keeps polling (default every 15 min).
 const watchAt = process.argv.indexOf('--watch');
@@ -35,6 +36,8 @@ async function pollOnce() {
   for (const e of snapshot.errors) console.log(`  ✗ ${e.name}: ${e.message}`);
   // A sub-page that failed only leaves its summary unknown; listed so a page format change gets noticed.
   for (const p of problems) console.log(`  ⚠ ${p.name}: ${p.message} (left unknown)`);
+  // The armory no longer sends item levels; GearScore needs them.
+  await updateItemLevels();
 }
 
 await pollOnce();

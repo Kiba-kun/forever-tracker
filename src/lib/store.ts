@@ -3,9 +3,33 @@
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { emptyBook, type ItemLevelBook } from './itemlevels.ts';
 import type { RosterEntry, Snapshot } from './model.ts';
 
 const FILE = path.join(process.cwd(), 'data', 'snapshots.json');
+const ITEM_LEVELS_FILE = path.join(process.cwd(), 'data', 'item-levels.json');
+
+/** Item levels learned so far (see itemlevels.ts); empty before the first poll that learns any. */
+export async function readItemLevels(): Promise<ItemLevelBook> {
+  try {
+    return JSON.parse(await readFile(ITEM_LEVELS_FILE, 'utf8')) as ItemLevelBook;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return emptyBook();
+    throw e;
+  }
+}
+
+export async function writeItemLevels(book: ItemLevelBook) {
+  await mkdir(path.dirname(ITEM_LEVELS_FILE), { recursive: true });
+  // Sorted by id, one item per line, so each poll's git diff shows only what it learned.
+  const sorted = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => Number(a) - Number(b)));
+  const lines = (o: Record<string, unknown>) =>
+    Object.entries(sorted(o)).map(([id, v]) => `    ${JSON.stringify(id)}: ${JSON.stringify(v)}`).join(',\n');
+  const text = `{\n  "levels": {\n${lines(book.levels)}\n  },\n  "notFound": {\n${lines(book.notFound)}\n  }\n}\n`;
+  const tmp = ITEM_LEVELS_FILE + '.tmp';
+  await writeFile(tmp, text);
+  await rename(tmp, ITEM_LEVELS_FILE);
+}
 
 export async function readSnapshots(): Promise<Snapshot[]> {
   try {

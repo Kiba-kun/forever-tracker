@@ -7,6 +7,12 @@ const PROFESSION_MAX = 300;
 
 const pctOf = (n: number) => `${(Math.min(n, PROFESSION_MAX) / PROFESSION_MAX) * 100}%`;
 
+function gearScoreTitle(unscored: number) {
+  const base = "GearScore: the sum of every equipped item's score from its item level, Quality and slot";
+  if (!unscored) return base;
+  return `${base}. Leaves out ${unscored} item${unscored === 1 ? '' : 's'} whose item level isn't known (most are new in Forever).`;
+}
+
 /**
  * The Group as party frames, one per Main in roster order, Player first. Never sorted or ranked (docs/PRODUCT.md),
  * even though each frame shows its Main's GearScore.
@@ -27,8 +33,9 @@ export function PartyFrames({ characters }: { characters: DashboardData['charact
                 <div className="character"><CharacterName name={c.name} className={c.className} />{c.isGhost && ' 👻'}</div>
                 <div className="class">{c.spec ? `${c.spec} ${c.className}` : c.className}</div>
                 {c.gearScore != null && (
-                  <div className="gearscore" title="GearScore: the sum of every equipped item's score from its item level, Quality and slot">
-                    GearScore <span>{c.gearScore}</span>
+                  <div className="gearscore" title={gearScoreTitle(c.gearScore.unscored)}>
+                    GearScore <span>{c.gearScore.value}</span>
+                    {c.gearScore.unscored > 0 && <span className="unscored">*</span>}
                   </div>
                 )}
               </div>

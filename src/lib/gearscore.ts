@@ -51,16 +51,24 @@ export function itemScore(item: Required<Pick<EquippedItem, 'itemLevel' | 'slot'
   return Math.max(0, Math.floor(((item.itemLevel - a) / b) * weight * SCALE * qualityScale));
 }
 
+/** A Main's GearScore, and how many equipped items it leaves out because their item level is unknown. */
+export interface GearScore {
+  value: number;
+  unscored: number;
+}
+
 /**
- * A Main's GearScore: the sum of its equipped items' scores. `null` when it can't be told:
- * gear unknown, or items read before the tracker stored their item level and slot.
+ * A Main's GearScore: the sum of its equipped items' scores. Items whose item level or slot is unknown
+ * (see itemlevels.ts) are left out and counted in `unscored`. `null` when gear is unknown, or no
+ * equipped item can be scored.
  */
-export function gearScore(gear: EquippedItem[] | null | undefined, className: string): number | null {
+export function gearScore(gear: EquippedItem[] | null | undefined, className: string): GearScore | null {
   if (!gear) return null;
-  let total = 0;
+  let value = 0;
+  let unscored = 0;
   for (const { itemLevel, slot, quality } of gear) {
-    if (itemLevel === undefined || slot === undefined) return null;
-    total += itemScore({ itemLevel, slot, quality }, className);
+    if (itemLevel === undefined || slot === undefined) unscored++;
+    else value += itemScore({ itemLevel, slot, quality }, className);
   }
-  return total;
+  return gear.length > 0 && unscored === gear.length ? null : { value, unscored };
 }

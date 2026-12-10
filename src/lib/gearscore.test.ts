@@ -35,12 +35,20 @@ describe('GearScore', () => {
 
   it('adds up every equipped item of a real armory capture', async () => {
     const andrii = await fixtureState('horizontally-blessed', { name: 'Horizontally Blessed', player: 'Andrii', ruleset: 'pvp' });
-    assert.equal(gearScore(andrii.gear, andrii.className), 84);
+    assert.deepEqual(gearScore(andrii.gear, andrii.className), { value: 84, unscored: 0 });
   });
 
-  it('is unknown without gear, or for items read before item level and slot were stored', () => {
+  it('is unknown without gear, or when no item has an item level and slot', () => {
     assert.equal(gearScore(null, 'Druid'), null);
     assert.equal(gearScore([{ id: 1, name: 'Old Cloak', quality: 'Rare', icon: null }], 'Druid'), null);
-    assert.equal(gearScore([], 'Druid'), 0);
+    assert.deepEqual(gearScore([], 'Druid'), { value: 0, unscored: 0 });
+  });
+
+  it('leaves out items whose item level is unknown, and counts them', () => {
+    const gear = [
+      { id: 1, name: 'Cloak', quality: 'Uncommon', icon: null, itemLevel: 18, slot: 'CLOAK' },
+      { id: 2, name: 'Forever Boots', quality: 'Rare', icon: null, slot: 'FEET' },
+    ] as const;
+    assert.deepEqual(gearScore([...gear], 'Druid'), { value: 5, unscored: 1 });
   });
 });

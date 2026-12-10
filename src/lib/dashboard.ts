@@ -1,7 +1,8 @@
 // Turns snapshot history into the view model the dashboard renders.
 // The Group is the hero: nothing here ranks Players (see docs/PRODUCT.md).
 
-import { gearScore } from './gearscore.ts';
+import { gearScore, type GearScore } from './gearscore.ts';
+import { withItemLevels, emptyBook, type ItemLevelBook } from './itemlevels.ts';
 import { dungeonSuggestions, type DungeonSuggestion } from './dungeons.ts';
 import { journeyMarkers, milestonesOver, withRecorded, type JourneyPoint, type Milestone, type RecordedMilestone } from './milestones.ts';
 import { fractionalLevel, type CharacterState, type RosterEntry, type Snapshot } from './model.ts';
@@ -17,7 +18,7 @@ export interface DashboardData {
   errors: Snapshot['errors'];
   /** Mains in roster order, each with its Player. */
   /** `gearScore`: see gearscore.ts; `null` when it can't be told from this snapshot. */
-  characters: (CharacterState & { player: string; gearScore: number | null })[];
+  characters: (CharacterState & { player: string; gearScore: GearScore | null })[];
   /** Levels earned together: every level the Group's Mains gained since level 1. */
   levelsTogether: number;
   /** The next Group Milestone in Levels earned together, and how many levels are left to reach it. */
@@ -42,8 +43,14 @@ export interface DashboardData {
 /**
  * @param recorded Milestones from before the tracker could see them, written down by hand
  *   (config/recorded-milestones.json).
+ * @param itemLevels Item levels the armory no longer sends, for GearScore (data/item-levels.json).
  */
-export function buildDashboard(snapshots: Snapshot[], roster: RosterEntry[], recorded: RecordedMilestone[] = []): DashboardData {
+export function buildDashboard(
+  snapshots: Snapshot[],
+  roster: RosterEntry[],
+  recorded: RecordedMilestone[] = [],
+  itemLevels: ItemLevelBook = emptyBook(),
+): DashboardData {
   const latest = snapshots.at(-1);
 
   if (!latest) {
@@ -60,7 +67,7 @@ export function buildDashboard(snapshots: Snapshot[], roster: RosterEntry[], rec
     .map((c) => ({ c, slot: roster.findIndex((r) => r.name === c.name) }))
     .filter(({ slot }) => slot !== -1)
     .sort((a, b) => a.slot - b.slot)
-    .map(({ c, slot }) => ({ ...c, player: roster[slot].player, gearScore: gearScore(c.gear, c.className) }));
+    .map(({ c, slot }) => ({ ...c, player: roster[slot].player, gearScore: gearScore(withItemLevels(c.gear, itemLevels), c.className) }));
 
   // Compare with the newest snapshot that is at least 24h older than the latest.
   const cutoff = latest.takenAt - DAY;

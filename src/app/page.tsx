@@ -7,10 +7,10 @@ import { PartyFrames } from '../components/PartyFrames.tsx';
 import { XpBar } from '../components/XpBar.tsx';
 import { buildDashboard, GROUP_MILESTONE_STEP } from '../lib/dashboard.ts';
 import { recordedMilestones, roster } from '../lib/roster.ts';
-import { readSnapshots } from '../lib/store.ts';
+import { readItemLevels, readSnapshots } from '../lib/store.ts';
 
 export default async function Page() {
-  const data = buildDashboard(await readSnapshots(), roster, recordedMilestones);
+  const data = buildDashboard(await readSnapshots(), roster, recordedMilestones, await readItemLevels());
   const { stats, nextGroupMilestone: next } = data;
   const classOf = Object.fromEntries(data.characters.map((c) => [c.player, c.className]));
 
